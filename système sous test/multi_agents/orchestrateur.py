@@ -16,7 +16,7 @@ import uuid
 RACINE = Path(__file__).resolve().parents[1]
 if __name__ == '__main__':
     sys.path.insert(0, str(RACINE))
-from analyse_ia.generer_patch import CONSIGNE, TEST, modifications_valides
+from analyse_ia.generer_patch import CONSIGNE, CONSIGNE_LIGNES, TEST, modifications_valides
 
 ROLES = ('analyse', 'decision', 'verification')
 INSTRUCTIONS = {
@@ -52,6 +52,9 @@ def format_reponse(role, modele, structure=False):
             'required': ['fichier', 'ancien', 'nouveau', 'occurrences'],
             'additionalProperties': False,
         }
+        if structure == 'lignes':
+            modification['properties']['ligne'] = modification['properties'].pop('occurrences')
+            modification['required'][-1] = 'ligne'
         proprietes = {**proprietes, 'correction_test': {
             'anyOf': [{'type': 'array', 'items': modification}, {'type': 'null'}],
         }}
@@ -68,7 +71,7 @@ def valider(role, obj, structure=False):
     elif role == 'decision':
         decision = obj.get('decision')
         correction = obj.get('correction_test')
-        valide = modifications_valides(correction) if structure else (
+        valide = modifications_valides(correction, lignes=structure == 'lignes') if structure else (
             isinstance(correction, str) and bool(correction.strip())
         )
         correct = decision in ('repair_test', 'report_bug', 'needs_review') and isinstance(obj.get('explication'), str) and liste(obj.get('risques')) and 'preuve_decision' in obj and (obj['preuve_decision'] is None or isinstance(obj['preuve_decision'], str)) and 'correction_test' in obj and ((decision == 'repair_test' and valide) or (decision != 'repair_test' and correction is None))
@@ -80,8 +83,8 @@ def valider(role, obj, structure=False):
         raise ValueError(f'Format JSON invalide pour le rôle {role}.')
 
 
-def preparer_faits(cas):
-    cmd = [sys.executable, str(RACINE / 'analyse_ia/analyser.py'), cas, '--prompt', 'v6', '--preparer']
+def preparer_faits(cas, structure=False):
+    cmd = [sys.executable, str(RACINE / 'analyse_ia/analyser.py'), cas, '--prompt', 'v8' if structure == 'lignes' else 'v6', '--preparer']
     res = subprocess.run(cmd, cwd=RACINE, text=True, capture_output=True)
     if res.returncode:
         raise RuntimeError('Préparation du scénario impossible : ' + (res.stderr or res.stdout)[-2000:])
@@ -106,7 +109,7 @@ def appeler_groq(prompt, modele, cle, role, structure=False):
 
 
 def executer(cas, modele, cle, faits, appel=appeler_groq, attendre=time.sleep, structure=False):
-    journal = {'date_utc': datetime.now(timezone.utc).isoformat(), 'scenario': cas, 'modele': modele, 'fournisseur': 'groq', 'version_prompts': 'multi-v5' if structure else 'multi-v4', 'faits': faits, 'agents': [], 'statut': 'en_cours', 'decision_finale': None}
+    journal = {'date_utc': datetime.now(timezone.utc).isoformat(), 'scenario': cas, 'modele': modele, 'fournisseur': 'groq', 'version_prompts': {False: 'multi-v4', True: 'multi-v5', 'lignes': 'multi-v6'}[structure], 'faits': faits, 'agents': [], 'statut': 'en_cours', 'decision_finale': None}
     sorties = {}
     for role in ROLES:
         message = INSTRUCTIONS[role] + '\n\nFAITS ORIGINAUX :\n' + faits
@@ -114,7 +117,7 @@ def executer(cas, modele, cle, faits, appel=appeler_groq, attendre=time.sleep, s
             if structure:
                 message = message.replace('chaîne si repair_test', 'tableau si repair_test')
             message += '\n\nDIAGNOSTIC DE L’AGENT D’ANALYSE :\n' + json.dumps(sorties['analyse'], ensure_ascii=False)
-            message += "\n\n" + CONSIGNE if structure else (
+            message += "\n\n" + (CONSIGNE_LIGNES if structure == 'lignes' else CONSIGNE) if structure else (
                 "\n\nPour repair_test, correction_test doit contenir un diff unifié Git "
                 "pour tests/test_commandes_pharmacie.py uniquement, sans bloc Markdown. "
                 "Utilise les en-têtes --- a/tests/test_commandes_pharmacie.py et "
@@ -183,9 +186,11 @@ def main():
     parser.add_argument('--modele', default='openai/gpt-oss-20b')
     parser.add_argument('--preparer', action='store_true', help='Vérifier la préparation sans appeler Groq')
     parser.add_argument('--structure', action='store_true', help='Produire des remplacements structurés (multi-v5)')
+    parser.add_argument('--lignes', action='store_true', help='Cibler les lignes du test (multi-v6)')
     args = parser.parse_args()
+    structure = 'lignes' if args.lignes else args.structure
     try:
-        faits = preparer_faits(args.cas)
+        faits = preparer_faits(args.cas, structure)
     except (RuntimeError, OSError) as erreur:
         sys.exit(str(erreur))
     if args.preparer:
@@ -195,8 +200,8 @@ def main():
     cle = os.environ.get('GROQ_API_KEY')
     if not cle:
         sys.exit('Clé absente : définissez GROQ_API_KEY dans ce terminal.')
-    appel = partial(appeler_groq, structure=args.structure)
-    journal = executer(args.cas, args.modele, cle, faits, appel=appel, structure=args.structure)
+    appel = partial(appeler_groq, structure=structure)
+    journal = executer(args.cas, args.modele, cle, faits, appel=appel, structure=structure)
     repertoire = Path(__file__).resolve().parent / 'executions'
     repertoire.mkdir(exist_ok=True)
     fichier = repertoire / f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')}_{args.cas}_{uuid.uuid4().hex[:8]}.json"

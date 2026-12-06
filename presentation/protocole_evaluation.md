@@ -76,3 +76,8 @@ python analyse_ia/verifier_patch.py 14 /tmp/cas14.diff
 
 Les diffs des tests automatisés utilisent des propositions de référence
 écrites à la main. Leurs résultats ne mesurent pas la performance de Groq.
+
+Le lanceur `--reparations` utilise désormais v8 et multi-v6. Les prompts
+présentent le test numéroté. Chaque remplacement désigne une ligne et
+reproduit son texte d’origine pour permettre un contrôle exact.
+Conserver séparément les résultats des versions précédentes.

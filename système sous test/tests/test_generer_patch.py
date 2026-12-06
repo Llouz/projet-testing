@@ -42,3 +42,21 @@ def test_rejette_les_remplacements_non_applicables(modifications):
 def test_rejette_un_nombre_d_occurrences_incorrect():
     with pytest.raises(ValueError, match="3 attendu"):
         generer_diff("abc abc\n", [{**edit("abc", "x"), "occurrences": 3}])
+
+
+def test_cible_les_deux_appels_identiques_par_numero(tmp_path):
+    preparer("14", tmp_path)
+    original = (tmp_path / TEST).read_text(encoding="utf-8")
+    modifications = [
+        {**edit(texte, texte.replace("id=commande.id", "commande_id=commande.id")),
+         "ligne": numero}
+        for numero, texte in enumerate(original.splitlines(), 1)
+        if "confirmer_reception(id=commande.id" in texte
+    ]
+    assert len(modifications) == 2
+    assert verifier("14", generer_diff(original, modifications))["apres"]["code"] == 0
+
+
+def test_rejette_une_ligne_dont_le_texte_differe():
+    with pytest.raises(ValueError, match="ligne 2"):
+        generer_diff("abc\ndef\n", [{**edit("abc", "x"), "ligne": 2}])
