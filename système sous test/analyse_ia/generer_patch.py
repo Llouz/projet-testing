@@ -24,8 +24,8 @@ CONSIGNE = (
 CONSIGNE_LIGNES = (
     f'Pour repair_test, correction_test est un tableau non vide d’objets avec '
     f'les champs fichier (toujours "{TEST}"), ligne (numéro entier à partir de 1), '
-    'ancien (ligne originale complète sans son numéro ni son saut de ligne), '
-    'nouveau (ligne de remplacement complète). Conserve l’indentation. '
+    'ancien (contenu original sans numéro, indentation ni saut de ligne), '
+    'nouveau (contenu de remplacement sans indentation). Le générateur reprend celle du fichier. '
     'Pour modifier plusieurs lignes, fournis un objet par ligne. '
     'Vérifie les tests en échec et la règle métier avant de choisir les lignes. '
     'Pour report_bug ou needs_review, correction_test vaut null.'
@@ -62,10 +62,15 @@ def generer_diff(original, modifications):
         ancien = edit["ancien"]
         if "ligne" in edit:
             index = edit["ligne"] - 1
-            if index >= len(lignes_originales) or lignes_originales[index].rstrip("\r\n") != ancien:
+            if index >= len(lignes_originales):
                 raise ValueError(f"Le texte original ne correspond pas à la ligne {index + 1}.")
-            debut = positions_lignes[index]
-            plages.append((debut, debut + len(ancien), edit["nouveau"]))
+            texte = lignes_originales[index].rstrip("\r\n")
+            contenu = texte.lstrip(" \t")
+            if contenu != ancien.lstrip(" \t"):
+                raise ValueError(f"Le texte original ne correspond pas à la ligne {index + 1}.")
+            # Remplacer le contenu en laissant le préfixe du fichier intact.
+            debut = positions_lignes[index] + len(texte) - len(contenu)
+            plages.append((debut, debut + len(contenu), edit["nouveau"].lstrip(" \t")))
             continue
         positions = []
         position = original.find(ancien)
