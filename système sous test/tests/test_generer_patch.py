@@ -16,10 +16,10 @@ def test_patch_structure_sur_cas_reparable(cas, tmp_path):
     original = (tmp_path / TEST).read_text(encoding="utf-8")
     if cas == "14":
         appel = "confirmer_reception(id=commande.id, db=db, pharmacie_id=1)"
-        debut = original.index("\n    " + appel)
-        fin = original.rindex(appel) + len(appel)
-        extrait = original[debut:fin]
-        modifications = [edit(extrait, extrait.replace("id=commande.id", "commande_id=commande.id"))]
+        modifications = [{
+            **edit(appel, appel.replace("id=commande.id", "commande_id=commande.id")),
+            "occurrences": 2,
+        }]
     else:
         modifications = [edit("{'quantite': 11}, 400", "{'quantite': 11}, 409")]
     bilan = verifier(cas, generer_diff(original, modifications))
@@ -37,3 +37,8 @@ def test_patch_structure_sur_cas_reparable(cas, tmp_path):
 def test_rejette_les_remplacements_non_applicables(modifications):
     with pytest.raises(ValueError):
         generer_diff("abc abc def\n", modifications)
+
+
+def test_rejette_un_nombre_d_occurrences_incorrect():
+    with pytest.raises(ValueError, match="3 attendu"):
+        generer_diff("abc abc\n", [{**edit("abc", "x"), "occurrences": 3}])

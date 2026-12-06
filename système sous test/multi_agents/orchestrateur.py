@@ -48,8 +48,8 @@ def format_reponse(role, modele, structure=False):
         modification = {
             'type': 'object',
             'properties': {'fichier': {'type': 'string', 'enum': [TEST]},
-                           'ancien': TEXTE, 'nouveau': TEXTE},
-            'required': ['fichier', 'ancien', 'nouveau'],
+                           'ancien': TEXTE, 'nouveau': TEXTE, 'occurrences': {'type': 'integer'}},
+            'required': ['fichier', 'ancien', 'nouveau', 'occurrences'],
             'additionalProperties': False,
         }
         proprietes = {**proprietes, 'correction_test': {
