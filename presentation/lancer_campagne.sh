@@ -3,7 +3,7 @@ set +x
 set -euo pipefail
 
 if [[ $# -ne 3 && $# -ne 4 ]]; then
-    printf 'Usage : bash %s DEPOT_MAIN DEPOT_MULTI PYTHON [JOURNAUX_A_REPRENDRE|--reparations]\n' "$0" >&2
+    printf 'Usage : bash %s DEPOT_MAIN DEPOT_MULTI PYTHON [JOURNAUX_A_REPRENDRE|--reparations|--evaluation-independante]\n' "$0" >&2
     exit 2
 fi
 
@@ -23,6 +23,9 @@ cas_a_tester=(14 15 16 17 18 19)
 if [[ ${4:-} == --reparations ]]; then
     reparations=true
     cas_a_tester=(14 15)
+elif [[ ${4:-} == --evaluation-independante ]]; then
+    reparations=true
+    cas_a_tester=(20 21 22)
 fi
 cas_a_lancer=()
 for approche in main multi; do

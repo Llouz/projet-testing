@@ -113,3 +113,21 @@ Journaux JSON de référence dans les copies de travail de l’expérience :
 Les cas 14 et 15 ont guidé les ajustements du générateur. Leurs résultats
 décrivent ce contre-essai. Une évaluation indépendante devra utiliser
 d’autres cas réparables, figés avant la génération des réponses.
+
+### Nouveaux cas réparables
+
+Les attentes ci-dessous sont fixées avant le premier appel à Groq pour ces
+cas. Les corrections de référence servent exclusivement aux tests locaux.
+Lancer `--evaluation-independante` pour exécuter v8 et multi-v6 sur les trois
+cas avec le générateur qui conserve l’indentation.
+
+| Cas | Décision attendue | Changement de test attendu | Contrôles à préserver |
+| --- | --- | --- | --- |
+| 20 | `repair_test` | Actualiser uniquement le libellé attendu pour un médicament inconnu. | Statut 404, absence de commande, autres motifs de refus. |
+| 21 | `repair_test` | Vérifier la nouvelle réponse booléenne en cas de réception réussie. | Statut reçu, mise à jour du stock, refus d’une réception non validée. |
+| 22 | `repair_test` | Actualiser le statut attendu de la commande nouvellement créée. | Identité de la pharmacie, médicament, quantité et règles de réception. |
+
+Le dénominateur est de trois cas par approche. Consigner séparément le
+contrat JSON, la décision finale, l’application du diff, pytest et la
+relecture métier. Ces trois scénarios partagent la même base de code et
+évaluent uniquement les évolutions approuvées.

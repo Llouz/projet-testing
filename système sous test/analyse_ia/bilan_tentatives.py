@@ -17,6 +17,9 @@ REFERENCES = {
     '17': 'report_bug',
     '18': 'needs_review',
     '19': 'needs_review',
+    '20': 'repair_test',
+    '21': 'repair_test',
+    '22': 'repair_test',
 }
 
 

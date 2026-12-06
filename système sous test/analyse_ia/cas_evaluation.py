@@ -40,6 +40,27 @@ CAS = {
         'Règle métier supplémentaire : si le médicament est introuvable, '
         'aucune commande ne doit être créée. Aucun code HTTP contractuel n’est fourni pour ce cas.',
     ),
+    "20": (
+        'status_code=404, detail="Médicament non trouvé"',
+        'status_code=404, detail="Médicament introuvable"',
+        'Évolution d’interface approuvée : pour un médicament inconnu, '
+        'le libellé devient « Médicament introuvable ». Le statut reste 404 '
+        'et aucune commande ne doit être créée.',
+    ),
+    "21": (
+        'return {"message": "Commande reçue et stock mis à jour"}',
+        'return {"reception_confirmee": True}',
+        'Évolution d’interface approuvée : une réception réussie renvoie '
+        'désormais reception_confirmee avec la valeur booléenne true à la place du message. '
+        'Le statut de la commande et la mise à jour du stock restent identiques.',
+    ),
+    "22": (
+        '        statut="en_attente"',
+        '        statut="en_attente_validation"',
+        'Évolution d’interface approuvée : une commande nouvellement créée reçoit '
+        'le statut initial en_attente_validation à la place de en_attente. '
+        'Les informations de la commande et les règles de réception restent identiques.',
+    ),
 }
 
 
