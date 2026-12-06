@@ -22,6 +22,7 @@ def executer(tmp_path, monkeypatch, reponse=None, erreur=None):
     shutil.copy(ROOT / 'analyse_ia/analyser.py', dossier / 'analyse_ia/analyser.py')
     shutil.copy(ROOT / 'analyse_ia/controle_preuves.py', dossier / 'analyse_ia/controle_preuves.py')
     shutil.copy(ROOT / 'analyse_ia/scenario.py', dossier / 'analyse_ia/scenario.py')
+    shutil.copy(ROOT / 'analyse_ia/cas_evaluation.py', dossier / 'analyse_ia/cas_evaluation.py')
     monkeypatch.syspath_prepend(str(dossier / 'analyse_ia'))
     shutil.copytree(ROOT / 'scenarios/01_renommage/version_initiale', dossier / 'scenarios/01_renommage/version_initiale')
     monkeypatch.setenv('GROQ_API_KEY', 'cle-secrete-fictive')

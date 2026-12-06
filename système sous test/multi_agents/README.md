@@ -38,3 +38,7 @@ L'agent de décision propose un diff unifié dans `correction_test`. Après
 relecture, utiliser [le même vérificateur pytest que l'approche à un seul appel](../analyse_ia/README.md#vérifier-une-proposition-au-format-patch).
 Les résultats multi-v3 restent des mesures historiques. Pour mesurer multi-v4,
 utiliser des scénarios réservés à l'évaluation et comparer à v6 à modèle égal.
+
+Les codes 14 à 19 sont réservés à l’évaluation. Vérifier l’entrée de la chaîne
+avec `python multi_agents/orchestrateur.py 14 --preparer`. Les faits préparés
+proviennent de la même commande v6 que pour l’approche à un appel.

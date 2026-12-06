@@ -2,16 +2,38 @@
 from pathlib import Path
 import shutil
 
+if __package__:
+    from .cas_evaluation import CAS, modifier_cas
+else:
+    from cas_evaluation import CAS, modifier_cas
+
 RACINE = Path(__file__).resolve().parent.parent
 TEST = "tests/test_commandes_pharmacie.py"
 NOMS = {'01': '01_renommage', '02': '02_bug_reception', '03': '03_renommage_reception', '04': '04_bug_stock', '05': '05_changement_donnee', '06': '06_bug_acces', '07': '07_statut_ambigu', '08': '08_changement_reponse', '09': '09_bug_stock_reception', '10': '10_quantite_ambigue', '11': '11_champ_distributeur', '12': '12_bug_confidentialite', '13': '13_limite_ambigue'}
 
+NOMS.update(dict.fromkeys(CAS, NOMS["01"]))
 
-def preparer(cas, dossier, racine=RACINE):
+
+def copier_initial(cas, dossier, racine=RACINE):
     source = racine / "scenarios" / NOMS[cas] / "version_initiale"
     shutil.copytree(source, dossier, dirs_exist_ok=True)
+    if cas == "14":
+        test = dossier / TEST
+        texte = test.read_text(encoding="utf-8")
+        test.write_text(texte.replace(
+            "confirmer_reception(commande.id, db, pharmacie_id=1)",
+            "confirmer_reception(id=commande.id, db=db, pharmacie_id=1)",
+        ), encoding="utf-8")
+
+
+def preparer(cas, dossier, racine=RACINE):
+    copier_initial(cas, dossier, racine)
     code_path = dossier / 'backend/routes/pharmacie.py'
     ancien = code_path.read_text(encoding='utf-8')
+    if cas in CAS:
+        nouveau = modifier_cas(cas, ancien)
+        code_path.write_text(nouveau, encoding="utf-8")
+        return ancien, nouveau
     changements = {'01': ('def commander(', 'def passer_commande('), '02': ('commande.statut = "reçue"', 'commande.statut = "en_attente"'), '03': ('def confirmer_reception(', 'def enregistrer_reception('), '04': ('stock.quantite < data.quantite', 'stock.quantite > data.quantite')}
     changements['05'] = ('    quantite: int\n    distributeur_id: int', '    quantite_commandee: int\n    distributeur_id: int')
     changements['06'] = ('if not commande or commande.pharmacie_id != pharmacie_id:', 'if not commande:')

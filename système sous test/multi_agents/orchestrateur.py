@@ -62,7 +62,7 @@ def valider(role, obj):
 
 
 def preparer_faits(cas):
-    cmd = [sys.executable, str(RACINE / 'analyse_ia/analyser.py'), cas, '--prompt', 'v5', '--preparer']
+    cmd = [sys.executable, str(RACINE / 'analyse_ia/analyser.py'), cas, '--prompt', 'v6', '--preparer']
     res = subprocess.run(cmd, cwd=RACINE, text=True, capture_output=True)
     if res.returncode:
         raise RuntimeError('Préparation du scénario impossible : ' + (res.stderr or res.stdout)[-2000:])
@@ -158,7 +158,7 @@ def executer(cas, modele, cle, faits, appel=appeler_groq, attendre=time.sleep):
 
 def main():
     parser = argparse.ArgumentParser(description='Prototype de trois rôles pour analyser un test en échec.')
-    parser.add_argument('cas', choices=[f'{n:02d}' for n in range(1, 14)])
+    parser.add_argument('cas', help='Numéro de scénario (01 à 19)')
     parser.add_argument('--modele', default='openai/gpt-oss-20b')
     parser.add_argument('--preparer', action='store_true', help='Vérifier la préparation sans appeler Groq')
     args = parser.parse_args()

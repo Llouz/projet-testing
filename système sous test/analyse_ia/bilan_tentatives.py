@@ -11,6 +11,12 @@ REFERENCES = {
     '07': 'needs_review', '08': 'repair_test', '09': 'report_bug',
     '10': 'needs_review', '11': 'repair_test', '12': 'report_bug',
     '13': 'needs_review',
+    '14': 'repair_test',
+    '15': 'repair_test',
+    '16': 'report_bug',
+    '17': 'report_bug',
+    '18': 'needs_review',
+    '19': 'needs_review',
 }
 
 
@@ -38,7 +44,7 @@ def resumer(donnees):
 
 def main():
     parser = argparse.ArgumentParser(description='Résumer les tentatives enregistrées dans le projet.')
-    parser.add_argument('--prompt', choices=['v1', 'v2', 'v3', 'v4', 'v5'])
+    parser.add_argument('--prompt', choices=['v1', 'v2', 'v3', 'v4', 'v5', 'v6'])
     parser.add_argument('--cas', nargs='+', choices=list(REFERENCES))
     parser.add_argument('--modele')
     args = parser.parse_args()
