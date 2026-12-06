@@ -72,3 +72,13 @@ Il restitue les sorties pytest avant et après le patch, ainsi que sa durée.
 Une suite verte reçoit le statut `revue_metier_requise`. La revue compare
 les cas et assertions aux règles métier de référence avant de compter la
 réparation comme correcte. Le scénario 02 sert à vérifier cette distinction.
+
+## Cas réservés à l'évaluation
+
+Les scénarios 14 à 19 servent à comparer v6 et multi-v4. Pour vérifier
+la préparation sans réseau, utiliser `python analyse_ia/analyser.py 14 --prompt v6 --preparer`.
+Le [protocole](../../presentation/protocole_evaluation.md) présente les références
+retenues avant les appels et explique le comptage. Pour les appels effectués
+et journalisés, le bilan des décisions est disponible avec
+`python analyse_ia/bilan_tentatives.py --prompt v6 --cas 14 15 16 17 18 19`.
+Les réparations et le temps humain sont à évaluer séparément.

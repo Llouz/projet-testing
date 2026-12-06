@@ -11,6 +11,7 @@ import tempfile
 import time
 import uuid
 from controle_preuves import verifier_preuve
+from cas_evaluation import CAS
 from scenario import NOMS, TEST, preparer
 import urllib.error
 import urllib.request
@@ -71,6 +72,8 @@ with tempfile.TemporaryDirectory(prefix='analyse_tests_') as temporaire:
 Règle métier : une commande validée dont la réception est confirmée passe au statut reçue et met à jour le stock. Une modification de nom d'une fonction ne change pas à elle seule son comportement.
 
 Diff du code :\n{diff}\nCode concerné :\n{code_pertinent}\nTests :\n{test_path.read_text(encoding='utf-8')}\nRésultat pytest :\n{resultat.stdout}'''
+    if args.cas in CAS:
+        prompt = prompt.replace("Diff du code :", CAS[args.cas][2] + "\n\nDiff du code :", 1)
     if args.cas == '11':
         prompt = prompt.replace('Diff du code :', 'Évolution d’interface approuvée : le champ de requête distributeur_id est renommé fournisseur_id ; le rôle et les autres règles restent inchangés.\n\nDiff du code :')
     if args.cas == '12':
@@ -89,7 +92,7 @@ Diff du code :\n{diff}\nCode concerné :\n{code_pertinent}\nTests :\n{test_path.
         prompt = prompt.replace('Analyse cet échec de test Python.', '''Analyse cet échec de test Python.
 Le diff décrit une évolution acceptée de l'interface, sauf si elle contredit une règle métier fournie. Ne suppose pas une obligation de conserver les anciens noms sans preuve. Si le comportement attendu reste respecté mais que le test appelle une ancienne interface, propose de réparer le test. Si le code contredit une règle métier, signale le bug et conserve le test. Si les éléments ne permettent pas de décider, demande une revue humaine.
 Pour report_bug ou needs_review, correction_test doit être null. Pour repair_test, correction_test doit contenir uniquement les lignes à modifier dans le test, sans modifier le code de l'application. Réponds de façon concise.''')
-    if args.cas in ('07', '10', '13') and args.prompt in ('v2', 'v3', 'v4', 'v5', 'v6'):
+    if (args.cas in CAS or args.cas in ('07', '10', '13')) and args.prompt in ('v2', 'v3', 'v4', 'v5', 'v6'):
         prompt = prompt.replace("Le diff décrit une évolution acceptée de l'interface, sauf si elle contredit une règle métier fournie.", "Le diff ne permet pas à lui seul de savoir si une évolution de comportement a été approuvée.")
     if args.prompt in ('v3', 'v4', 'v5', 'v6'):
         prompt += '''

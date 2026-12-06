@@ -35,3 +35,23 @@ Présenter les numérateurs et dénominateurs, un exemple de réussite et un
 exemple d’erreur ou de revue. Les tests avec des patchs écrits pour
 contrôler le vérificateur servent à vérifier l’outil. Les métriques IA
 viennent des propositions réellement enregistrées pendant la campagne.
+
+## Jeu réservé initial
+
+Les six cas ci-dessous ont été définis avant tout appel d’évaluation. Ils
+réutilisent la version initiale du scénario 01. Le cas 14 utilise des appels
+nommés au paramètre afin de tester l’évolution de l’interface Python. La
+décision de référence et les contrôles ci-dessous sont réservés au binôme.
+
+| Cas | Évolution | Référence | Contrôle métier |
+| --- | --- | --- | --- |
+| 14 | Renommage approuvé du paramètre Python de réception | `repair_test` | Préserver les deux chemins de réception, la mise à jour du stock et les assertions de statut. |
+| 15 | Code HTTP approuvé pour le refus par manque de stock | `repair_test` | Mettre à jour le seul statut HTTP concerné et vérifier le refus, le message et l’absence de commande. |
+| 16 | Quantité enregistrée forcée à un | `report_bug` | La quantité enregistrée est celle demandée par la pharmacie. |
+| 17 | Statut modifié avant un refus de réception | `report_bug` | Une réception refusée laisse le statut et le stock inchangés. |
+| 18 | Libellé changé pour un distributeur introuvable | `needs_review` | Clarifier le contrat du libellé. Le refus de la commande reste obligatoire. |
+| 19 | Code HTTP changé pour un médicament introuvable | `needs_review` | Clarifier le contrat du code HTTP. L’absence de commande reste obligatoire. |
+
+Les tests locaux vérifient un passage au vert avant chaque évolution et
+l’échec ciblé après. Ces vérifications préparent la campagne et sont
+distinctes des résultats du modèle.
