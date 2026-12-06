@@ -81,3 +81,35 @@ Le lanceur `--reparations` utilise désormais v8 et multi-v6. Les prompts
 présentent le test numéroté. Chaque remplacement désigne une ligne et
 reproduit son texte d’origine pour permettre un contrôle exact.
 Conserver séparément les résultats des versions précédentes.
+
+### Résultats du ciblage par ligne
+
+| Cas | v8, un agent | Multi-v6 |
+| --- | --- | --- |
+| 14 | `repair_test`. Le contrat JSON exige `fournie` et la réponse contient `fourni`. La ligne 70 a aussi été recopiée avec une indentation inexacte. | Premier essai interrompu pendant la vérification avec un HTTP 429. À la relance ciblée, décision `repair_test` acceptée, puis diff rejeté en raison de l’indentation de la ligne 70. |
+| 15 | `repair_test`. Le patch modifie uniquement le statut HTTP du refus pour stock insuffisant, de 400 à 409. Les six tests passent après application. | `needs_review`. Aucun patch proposé. |
+
+La campagne compte **une réparation validée sur quatre essais initiaux**.
+La relance du cas 14 multi-v6 a produit une décision finale mais aucune
+réparation validée avec le générateur utilisé pendant la campagne.
+
+Après correction du générateur, le rejeu de cette relance produit un diff
+qui conserve l’indentation originale et modifie uniquement les deux appels
+de réception. Les **six tests passent**. Le journal Groq d’origine est
+utilisé tel quel. Ce succès est un rejeu avec une version corrigée de
+l’outillage, distinct du score de la campagne initiale. Le cas 14 v8
+reste rejeté par le contrôle du contrat JSON.
+
+Journaux JSON de référence dans les copies de travail de l’expérience :
+
+| Cas | Journal |
+| --- | --- |
+| v8 · 14 | `analyse_ia/tentatives/20261206T225857819102Z_14_v8_5d1aaada.json` |
+| v8 · 15 | `analyse_ia/tentatives/20261206T225959485638Z_15_v8_e13de9c6.json` |
+| Multi-v6 · 14 initial | `multi_agents/executions/20261206T230133351298Z_14_c225756d.json` |
+| Multi-v6 · 14 relancé | `multi_agents/executions/20261206T230602814988Z_14_7ae51bb8.json` |
+| Multi-v6 · 15 | `multi_agents/executions/20261206T230247844961Z_15_4c6fb5d8.json` |
+
+Les cas 14 et 15 ont guidé les ajustements du générateur. Leurs résultats
+décrivent ce contre-essai. Une évaluation indépendante devra utiliser
+d’autres cas réparables, figés avant la génération des réponses.
