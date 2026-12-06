@@ -31,3 +31,10 @@ Pour les modèles `openai/gpt-oss-20b` et `openai/gpt-oss-120b`, le prototype de
 ## Consignes multi-v3
 
 La version multi-v3 distingue explicitement un défaut du code (`report_bug`), une évolution d'interface approuvée qui rend le test obsolète (`repair_test`) et une règle insuffisante (`needs_review`). L'agent de décision renvoie `preuve_decision` : une citation exacte d'une règle ou d'une évolution approuvée, ou null. Le contrôle automatique compare la citation aux lignes des règles fournies ; il ne vérifie ni sa pertinence ni sa vérité. Si la citation manque pour une décision autre que needs_review, ou si le vérificateur ne l'accepte pas, la décision effective est needs_review. Une revue humaine reste nécessaire même lorsque le contrôle réussit. Ces garde-fous sont testés localement ; leur effet réel doit être mesuré par de nouveaux appels.
+
+## Format de correction multi-v4
+
+L'agent de décision propose un diff unifié dans `correction_test`. Après
+relecture, utiliser [le même vérificateur pytest que l'approche à un seul appel](../analyse_ia/README.md#vérifier-une-proposition-au-format-patch).
+Les résultats multi-v3 restent des mesures historiques. Pour mesurer multi-v4,
+utiliser des scénarios réservés à l'évaluation et comparer à v6 à modèle égal.

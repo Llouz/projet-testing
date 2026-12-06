@@ -87,12 +87,18 @@ def appeler_groq(prompt, modele, cle, role):
 
 
 def executer(cas, modele, cle, faits, appel=appeler_groq, attendre=time.sleep):
-    journal = {'date_utc': datetime.now(timezone.utc).isoformat(), 'scenario': cas, 'modele': modele, 'fournisseur': 'groq', 'version_prompts': 'multi-v3', 'faits': faits, 'agents': [], 'statut': 'en_cours', 'decision_finale': None}
+    journal = {'date_utc': datetime.now(timezone.utc).isoformat(), 'scenario': cas, 'modele': modele, 'fournisseur': 'groq', 'version_prompts': 'multi-v4', 'faits': faits, 'agents': [], 'statut': 'en_cours', 'decision_finale': None}
     sorties = {}
     for role in ROLES:
         message = INSTRUCTIONS[role] + '\n\nFAITS ORIGINAUX :\n' + faits
         if role == 'decision':
             message += '\n\nDIAGNOSTIC DE L’AGENT D’ANALYSE :\n' + json.dumps(sorties['analyse'], ensure_ascii=False)
+            message += (
+                "\n\nPour repair_test, correction_test doit contenir un diff unifié Git "
+                "pour tests/test_commandes_pharmacie.py uniquement, sans bloc Markdown. "
+                "Utilise les en-têtes --- a/tests/test_commandes_pharmacie.py et "
+                "+++ b/tests/test_commandes_pharmacie.py puis les blocs @@."
+            )
         if role == 'verification':
             message += '\n\nPROPOSITION À VÉRIFIER :\n' + json.dumps(sorties['decision'], ensure_ascii=False)
         entree = {'role': role, 'prompt': message, 'reponse': None, 'usage': None, 'erreur': None, 'format_reponse': format_reponse(role, modele), 'tentatives': []}
