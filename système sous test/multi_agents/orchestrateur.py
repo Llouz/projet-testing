@@ -1,5 +1,6 @@
 """Prototype multi-agents : propositions et revue, sans application automatique."""
 import argparse
+from functools import partial
 from datetime import datetime, timezone
 import json
 import os
@@ -13,6 +14,10 @@ import urllib.request
 import uuid
 
 RACINE = Path(__file__).resolve().parents[1]
+if __name__ == '__main__':
+    sys.path.insert(0, str(RACINE))
+from analyse_ia.generer_patch import CONSIGNE, TEST, modifications_valides
+
 ROLES = ('analyse', 'decision', 'verification')
 INSTRUCTIONS = {
     'analyse': """Tu analyses un échec de test. Ne propose pas de correction finale. Fournis uniquement un objet JSON : changement (chaîne), comportement_teste (chaîne), regle_necessaire (chaîne), preuve_regle (citation exacte d'une règle fournie ou null), informations_manquantes (liste de chaînes). Ne suppose pas qu'une règle absente n'existe pas. Réponds de façon concise et renseigne tous les champs.""",
@@ -34,16 +39,27 @@ SCHEMAS = {
 }
 
 
-def format_reponse(role, modele):
+def format_reponse(role, modele, structure=False):
     # Le schéma strict est utilisé uniquement pour les modèles explicitement pris en charge.
     if modele not in ('openai/gpt-oss-20b', 'openai/gpt-oss-120b'):
         return {'type': 'json_object'}
     proprietes = SCHEMAS[role]
+    if role == 'decision' and structure:
+        modification = {
+            'type': 'object',
+            'properties': {'fichier': {'type': 'string', 'enum': [TEST]},
+                           'ancien': TEXTE, 'nouveau': TEXTE},
+            'required': ['fichier', 'ancien', 'nouveau'],
+            'additionalProperties': False,
+        }
+        proprietes = {**proprietes, 'correction_test': {
+            'anyOf': [{'type': 'array', 'items': modification}, {'type': 'null'}],
+        }}
     schema = {'type': 'object', 'properties': proprietes, 'required': list(proprietes), 'additionalProperties': False}
     return {'type': 'json_schema', 'json_schema': {'name': role, 'strict': True, 'schema': schema}}
 
 
-def valider(role, obj):
+def valider(role, obj, structure=False):
     if not isinstance(obj, dict):
         raise ValueError('La réponse doit être un objet JSON.')
     liste = lambda x: isinstance(x, list) and all(isinstance(v, str) for v in x)
@@ -52,7 +68,10 @@ def valider(role, obj):
     elif role == 'decision':
         decision = obj.get('decision')
         correction = obj.get('correction_test')
-        correct = decision in ('repair_test', 'report_bug', 'needs_review') and isinstance(obj.get('explication'), str) and liste(obj.get('risques')) and 'preuve_decision' in obj and (obj['preuve_decision'] is None or isinstance(obj['preuve_decision'], str)) and 'correction_test' in obj and ((decision == 'repair_test' and isinstance(correction, str) and bool(correction.strip())) or (decision != 'repair_test' and correction is None))
+        valide = modifications_valides(correction) if structure else (
+            isinstance(correction, str) and bool(correction.strip())
+        )
+        correct = decision in ('repair_test', 'report_bug', 'needs_review') and isinstance(obj.get('explication'), str) and liste(obj.get('risques')) and 'preuve_decision' in obj and (obj['preuve_decision'] is None or isinstance(obj['preuve_decision'], str)) and 'correction_test' in obj and ((decision == 'repair_test' and valide) or (decision != 'repair_test' and correction is None))
     elif role == 'verification':
         correct = obj.get('avis') in ('accept', 'reject', 'needs_review') and all(liste(obj.get(k)) for k in ('motifs', 'assertions_a_revoir', 'questions'))
     else:
@@ -74,9 +93,9 @@ def preparer_faits(cas):
     return texte[debut:fin].strip()
 
 
-def appeler_groq(prompt, modele, cle, role):
+def appeler_groq(prompt, modele, cle, role, structure=False):
     url = 'https://api.groq.com/openai/v1/chat/completions'
-    data = {'model': modele, 'messages': [{'role': 'user', 'content': prompt}], 'response_format': format_reponse(role, modele), 'max_completion_tokens': 2048}
+    data = {'model': modele, 'messages': [{'role': 'user', 'content': prompt}], 'response_format': format_reponse(role, modele, structure), 'max_completion_tokens': 2048}
     if modele.startswith('openai/gpt-oss-'):
         data['reasoning_effort'] = 'low'
     requete = urllib.request.Request(url, data=json.dumps(data).encode(), headers={'Content-Type': 'application/json', 'Authorization': f'Bearer {cle}', 'User-Agent': 'projet-test-logiciel-multi-agent/1.0'})
@@ -86,14 +105,16 @@ def appeler_groq(prompt, modele, cle, role):
     return reponse, donnees.get('usage')
 
 
-def executer(cas, modele, cle, faits, appel=appeler_groq, attendre=time.sleep):
-    journal = {'date_utc': datetime.now(timezone.utc).isoformat(), 'scenario': cas, 'modele': modele, 'fournisseur': 'groq', 'version_prompts': 'multi-v4', 'faits': faits, 'agents': [], 'statut': 'en_cours', 'decision_finale': None}
+def executer(cas, modele, cle, faits, appel=appeler_groq, attendre=time.sleep, structure=False):
+    journal = {'date_utc': datetime.now(timezone.utc).isoformat(), 'scenario': cas, 'modele': modele, 'fournisseur': 'groq', 'version_prompts': 'multi-v5' if structure else 'multi-v4', 'faits': faits, 'agents': [], 'statut': 'en_cours', 'decision_finale': None}
     sorties = {}
     for role in ROLES:
         message = INSTRUCTIONS[role] + '\n\nFAITS ORIGINAUX :\n' + faits
         if role == 'decision':
+            if structure:
+                message = message.replace('chaîne si repair_test', 'tableau si repair_test')
             message += '\n\nDIAGNOSTIC DE L’AGENT D’ANALYSE :\n' + json.dumps(sorties['analyse'], ensure_ascii=False)
-            message += (
+            message += "\n\n" + CONSIGNE if structure else (
                 "\n\nPour repair_test, correction_test doit contenir un diff unifié Git "
                 "pour tests/test_commandes_pharmacie.py uniquement, sans bloc Markdown. "
                 "Utilise les en-têtes --- a/tests/test_commandes_pharmacie.py et "
@@ -101,7 +122,7 @@ def executer(cas, modele, cle, faits, appel=appeler_groq, attendre=time.sleep):
             )
         if role == 'verification':
             message += '\n\nPROPOSITION À VÉRIFIER :\n' + json.dumps(sorties['decision'], ensure_ascii=False)
-        entree = {'role': role, 'prompt': message, 'reponse': None, 'usage': None, 'erreur': None, 'format_reponse': format_reponse(role, modele), 'tentatives': []}
+        entree = {'role': role, 'prompt': message, 'reponse': None, 'usage': None, 'erreur': None, 'format_reponse': format_reponse(role, modele, structure), 'tentatives': []}
         journal['agents'].append(entree)
         debut_total = time.perf_counter()
         for numero in range(1, 5):
@@ -113,7 +134,7 @@ def executer(cas, modele, cle, faits, appel=appeler_groq, attendre=time.sleep):
                 entree['reponse'] = reponse
                 entree['usage'] = usage
                 essai['usage'] = usage
-                valider(role, reponse)
+                valider(role, reponse, structure)
                 sorties[role] = reponse
             except urllib.error.HTTPError as erreur:
                 detail = erreur.read().decode('utf-8', errors='replace')[:3000]
@@ -161,6 +182,7 @@ def main():
     parser.add_argument('cas', help='Numéro de scénario (01 à 19)')
     parser.add_argument('--modele', default='openai/gpt-oss-20b')
     parser.add_argument('--preparer', action='store_true', help='Vérifier la préparation sans appeler Groq')
+    parser.add_argument('--structure', action='store_true', help='Produire des remplacements structurés (multi-v5)')
     args = parser.parse_args()
     try:
         faits = preparer_faits(args.cas)
@@ -173,7 +195,8 @@ def main():
     cle = os.environ.get('GROQ_API_KEY')
     if not cle:
         sys.exit('Clé absente : définissez GROQ_API_KEY dans ce terminal.')
-    journal = executer(args.cas, args.modele, cle, faits)
+    appel = partial(appeler_groq, structure=args.structure)
+    journal = executer(args.cas, args.modele, cle, faits, appel=appel, structure=args.structure)
     repertoire = Path(__file__).resolve().parent / 'executions'
     repertoire.mkdir(exist_ok=True)
     fichier = repertoire / f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')}_{args.cas}_{uuid.uuid4().hex[:8]}.json"

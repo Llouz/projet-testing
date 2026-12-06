@@ -22,7 +22,7 @@ parser.add_argument('cas', choices=NOMS)
 parser.add_argument('--preparer', action='store_true', help='Afficher le prompt sans appeler Gemini')
 parser.add_argument('--fournisseur', choices=['gemini', 'groq'], default='gemini')
 parser.add_argument('--modele', help='Nom du modèle (facultatif)')
-parser.add_argument('--prompt', choices=['v1', 'v2', 'v3', 'v4', 'v5', 'v6'], default='v2', help='Version du prompt')
+parser.add_argument('--prompt', choices=['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7'], default='v2', help='Version du prompt')
 parser.add_argument('--deuxieme-tentative', action='store_true', help='Rejouer la première correction du cas 05 et analyser son échec')
 parser.add_argument('--retour-fichier', type=Path, help='Réponse enregistrée à analyser à nouveau (cas 05 ou 11)')
 parser.add_argument('--troisieme-tentative-11', action='store_true', help='Rejouer la deuxième correction du scénario 11 avant analyse')
@@ -88,24 +88,24 @@ Diff du code :\n{diff}\nCode concerné :\n{code_pertinent}\nTests :\n{test_path.
         prompt = prompt.replace('Diff du code :', 'Règle métier supplémentaire : une pharmacie ne peut confirmer la réception d’une commande appartenant à une autre pharmacie.\n\nDiff du code :')
     if args.cas == '04':
         prompt = prompt.replace('Diff du code :', 'Règle métier supplémentaire : une commande ne doit pas être acceptée si la quantité demandée dépasse le stock du distributeur.\n\nDiff du code :')
-    if args.prompt in ('v2', 'v3', 'v4', 'v5', 'v6'):
+    if args.prompt in ('v2', 'v3', 'v4', 'v5', 'v6', 'v7'):
         prompt = prompt.replace('Analyse cet échec de test Python.', '''Analyse cet échec de test Python.
 Le diff décrit une évolution acceptée de l'interface, sauf si elle contredit une règle métier fournie. Ne suppose pas une obligation de conserver les anciens noms sans preuve. Si le comportement attendu reste respecté mais que le test appelle une ancienne interface, propose de réparer le test. Si le code contredit une règle métier, signale le bug et conserve le test. Si les éléments ne permettent pas de décider, demande une revue humaine.
 Pour report_bug ou needs_review, correction_test doit être null. Pour repair_test, correction_test doit contenir uniquement les lignes à modifier dans le test, sans modifier le code de l'application. Réponds de façon concise.''')
-    if (args.cas in CAS or args.cas in ('07', '10', '13')) and args.prompt in ('v2', 'v3', 'v4', 'v5', 'v6'):
+    if (args.cas in CAS or args.cas in ('07', '10', '13')) and args.prompt in ('v2', 'v3', 'v4', 'v5', 'v6', 'v7'):
         prompt = prompt.replace("Le diff décrit une évolution acceptée de l'interface, sauf si elle contredit une règle métier fournie.", "Le diff ne permet pas à lui seul de savoir si une évolution de comportement a été approuvée.")
-    if args.prompt in ('v3', 'v4', 'v5', 'v6'):
+    if args.prompt in ('v3', 'v4', 'v5', 'v6', 'v7'):
         prompt += '''
 
 Une règle non fournie ne signifie pas qu'elle n'existe pas. Si une règle métier nécessaire pour déterminer si le changement de comportement est intentionnel manque, choisis needs_review, indique quelle règle doit être clarifiée et laisse correction_test à null. Ne déduis pas l'intention d'une modification uniquement du nouveau code.'''
-    if args.prompt in ('v4', 'v5', 'v6'):
+    if args.prompt in ('v4', 'v5', 'v6', 'v7'):
         prompt += '''
 
 Procède en deux étapes dans une seule réponse :
 1. Indique la règle métier précise nécessaire à la décision dans regle_necessaire, puis cite dans preuve_regle le passage des règles fournies qui l'établit. Si ce passage n'existe pas, mets preuve_regle à null. Indique statut_regle : fournie ou manquante. Le code et les assertions ne suffisent pas à prouver qu'un nouveau comportement est approuvé.
 2. Décide. Si la règle déterminante manque pour juger un changement de comportement, utilise needs_review et correction_test null ; pose la question à clarifier dans explication. Sinon, justifie repair_test ou report_bug à partir de la preuve.
 Ajoute les trois champs regle_necessaire, preuve_regle, statut_regle à l'objet JSON demandé. Ne fournis pas de raisonnement caché ; une justification concise suffit.'''
-    if args.prompt in ('v5', 'v6'):
+    if args.prompt in ('v5', 'v6', 'v7'):
         prompt += '''
 
 Contrat JSON obligatoire : decision est exactement repair_test, report_bug ou needs_review ; explication et regle_necessaire sont des chaînes ; statut_regle est exactement fournie ou manquante. Si le statut est fournie, preuve_regle est une citation exacte, mot pour mot, d'une règle métier ou évolution d'interface fournie dans l'énoncé, sans guillemets supplémentaires. Ne cite pas le diff comme preuve de l'approbation. Si le statut est manquante, preuve_regle est null. Pour repair_test, correction_test est une seule chaîne contenant la correction et non une liste ; pour les autres décisions, correction_test est null. Vérifie la cohérence entre les champs et ne présente pas comme certaine une règle absente.'''
@@ -130,6 +130,15 @@ Il s'agit d'une deuxième tentative. Une première proposition a déjà été ap
                 sys.exit('Ce retour attend la proposition sans modification enregistrée pour le scénario 11.')
             retour = "La correction précédente remplace une ligne par la même ligne et ne modifie donc pas le test. Les résultats pytest ci-dessus sont ceux de ce test inchangé après l’évolution du code."
         prompt += f'''\n\nVoici ta proposition précédente :\n{reponse_precedente}\n{retour} Repartez des tests ci-dessus et proposez une correction complète dans une seule chaîne correction_test. Indiquez précisément les portions à remplacer, sans changer les assertions ni le code applicatif.'''
+    if args.prompt == 'v7':
+        from generer_patch import CONSIGNE, modifications_valides
+
+        prompt = prompt.replace('correction_test (code ou null)', 'correction_test (tableau ou null)')
+        prompt = prompt.replace(
+            'correction_test est une seule chaîne contenant la correction et non une liste',
+            'correction_test est un tableau de remplacements',
+        )
+        prompt += "\n\n" + CONSIGNE
     if args.prompt == 'v6':
         prompt += (
             "\n\nPour repair_test, correction_test doit contenir un diff unifié Git "
@@ -192,9 +201,9 @@ Il s'agit d'une deuxième tentative. Une première proposition a déjà été ap
             structure_valide = (decision in ('repair_test', 'report_bug', 'needs_review')
                 and isinstance(reponse_json.get('explication'), str)
                 and 'correction_test' in reponse_json
-                and ((decision == 'repair_test' and isinstance(correction, str))
+                and ((decision == 'repair_test' and (modifications_valides(correction) if args.prompt == 'v7' else isinstance(correction, str)))
                      or (decision in ('report_bug', 'needs_review') and correction is None)))
-        if args.prompt in ('v4', 'v5', 'v6') and structure_valide:
+        if args.prompt in ('v4', 'v5', 'v6', 'v7') and structure_valide:
             preuve = reponse_json.get('preuve_regle')
             statut = reponse_json.get('statut_regle')
             structure_valide = (isinstance(reponse_json.get('regle_necessaire'), str)
@@ -219,7 +228,7 @@ Il s'agit d'une deuxième tentative. Une première proposition a déjà été ap
         'fournisseur': args.fournisseur, 'modele': modele, 'duree_requete_secondes': duree,
         'json_objet_valide': valide_json, 'structure_valide': structure_valide,
         'prompt': prompt, 'reponse': reponse_json, 'erreur': erreur_info,
-        'controle_preuve': verifier_preuve(prompt, reponse_json) if args.prompt in ('v4', 'v5', 'v6') and valide_json else None,
+        'controle_preuve': verifier_preuve(prompt, reponse_json) if args.prompt in ('v4', 'v5', 'v6', 'v7') and valide_json else None,
     }
     horodatage = debut.strftime('%Y%m%dT%H%M%S%fZ')
     fichier = journal / f'{horodatage}_{args.cas}_{args.prompt}_{uuid.uuid4().hex[:8]}.json'

@@ -55,3 +55,24 @@ décision de référence et les contrôles ci-dessous sont réservés au binôme
 Les tests locaux vérifient un passage au vert avant chaque évolution et
 l’échec ciblé après. Ces vérifications préparent la campagne et sont
 distinctes des résultats du modèle.
+
+### Contre-essai des réparations structurées
+
+La campagne de référence a produit zéro patch applicable sur les deux cas
+de réparation, pour chacune des deux approches. Le contre-essai utilise les
+mêmes cas 14 et 15 avec les prompts v7 et multi-v5. Le mode
+`--reparations` du lanceur exécute les quatre essais et garde des journaux
+distincts. Mesurer séparément la décision, la génération du diff et le
+résultat de pytest après relecture du diff.
+
+Depuis le dossier `système sous test` du dépôt concerné, utiliser le journal
+JSON produit par l'essai correspondant.
+
+```bash
+python analyse_ia/generer_patch.py 14 CHEMIN_DU_JOURNAL.json > /tmp/cas14.diff
+# Relire le diff avant d'exécuter le code de test proposé.
+python analyse_ia/verifier_patch.py 14 /tmp/cas14.diff
+```
+
+Les diffs des tests automatisés utilisent des propositions de référence
+écrites à la main. Leurs résultats ne mesurent pas la performance de Groq.
