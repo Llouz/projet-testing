@@ -165,3 +165,27 @@ sur ces cas.
 | Multi-v6 · 20 | `multi_agents/executions/20261206T231526017361Z_20_d70337c6.json` |
 | Multi-v6 · 21 | `multi_agents/executions/20261206T231707598053Z_21_091e6938.json` |
 | Multi-v6 · 22 | `multi_agents/executions/20261206T231841102633Z_22_7fe34f83.json` |
+
+### Session manuelle chronométrée
+
+Confier les cas 20 à 22 à une personne qui n’a vu ni les réponses Groq,
+ni les corrections de référence. Garder cette section pour l’organisation
+de la session et donner au participant seulement la commande de lancement.
+Le lanceur montre la règle approuvée et les échecs pytest au démarrage.
+La préparation et le premier pytest sont hors chronomètre. Le temps
+mesuré inclut la lecture, les modifications du test et les relances
+pytest jusqu’au succès ou à l’abandon. Après la session, relire le diff
+avant de valider la réparation et chronométrer séparément cette revue.
+
+Depuis le dossier `système sous test` du dépôt, exécuter pour chaque cas
+en remplaçant le numéro et le nom de journal. L’éditeur doit rester ouvert
+jusqu’à la fin de la modification. Avec VS Code, utiliser `--editeur "code --wait"`.
+
+```bash
+python analyse_ia/mesurer_reparation_manuelle.py 20 /tmp/s3-manuel-20.json --editeur nano
+```
+
+Les temps API de la campagne 20 à 22 ne suffisent pas à calculer un gain
+de bout en bout. Pour obtenir une mesure comparable côté assisté, noter
+le temps depuis la présentation des mêmes informations jusqu’au verdict
+pytest ou à l’abandon, puis chronométrer la revue métier de la même façon.
