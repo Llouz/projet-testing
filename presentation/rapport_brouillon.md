@@ -51,6 +51,17 @@ La première réponse classe correctement le cas comme une réparation de test, 
 
 Pour le scénario 07, la règle sur le statut initial n'est pas fournie. Les prompts v2 et v3 proposent de modifier le test ; v4 demande une revue humaine. Ce cas ayant servi à ajuster le prompt, il ne constitue pas une évaluation indépendante. Dans le cas 13, préparé ensuite, v5 demande également une revue humaine. Un seul cas de ce type reste insuffisant pour généraliser.
 
+### Comparaison sur les cas 20 à 22
+
+Sur trois évolutions approuvées préparées avant les appels, une réparation
+sur trois a été validée avec v8 et deux sur trois avec multi-v6. Pour chaque
+réparation validée, le diff a été relu et les six tests du scénario passent.
+La vérification multi-agents du cas 22 a été interrompue par le quota de
+l’API. Les requêtes totalisent 3,411 s pour v8 et 10,548 s pour multi-v6,
+hors pauses, préparation, pytest et revue humaine. L’écart observé repose
+sur une réparation dans un petit ensemble de scénarios. Le détail, les
+critères et les journaux figurent dans le [protocole d’évaluation](protocole_evaluation.md).
+
 ## 5. Limites et discussion
 
 - Plusieurs scénarios sont synthétiques et proches les uns des autres ; les résultats ne mesurent pas la performance sur des évolutions réelles et variées.

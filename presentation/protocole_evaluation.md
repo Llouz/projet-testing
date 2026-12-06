@@ -131,3 +131,37 @@ Le dénominateur est de trois cas par approche. Consigner séparément le
 contrat JSON, la décision finale, l’application du diff, pytest et la
 relecture métier. Ces trois scénarios partagent la même base de code et
 évaluent uniquement les évolutions approuvées.
+
+### Résultats sur les cas 20 à 22
+
+Les six exécutions ont utilisé `openai/gpt-oss-20b`. La génération du diff
+et pytest ont été vérifiés à partir des journaux enregistrés, puis les
+trois diffs applicables ont été relus pour contrôler les assertions.
+
+| Cas | v8, un agent | Multi-v6 |
+| --- | --- | --- |
+| 20 | `repair_test`, réponse rejetée. Le champ de statut contient `fourni` au lieu de `fournie`. La modification proposée viserait l’assertion partagée par tous les motifs de refus. | `repair_test`, diff ciblé sur le médicament inconnu, **6 tests réussis**. |
+| 21 | `repair_test`, diff ciblé sur la nouvelle réponse booléenne, **6 tests réussis**. | `repair_test`, même modification, **6 tests réussis**. |
+| 22 | `repair_test`, diff rejeté. Le texte original fourni omet `assert`. | Vérification interrompue par une erreur HTTP 429. La proposition intermédiaire omet aussi `assert`. |
+
+| Indicateur sur les trois cas par approche | v8 | Multi-v6 |
+| --- | ---: | ---: |
+| Exécutions avec décision finale | 3/3 | 2/3 |
+| Réparations validées après application, pytest et relecture | 1/3 | 2/3 |
+| Requêtes API, reprises comprises | 3 | 16 |
+| Durée cumulée mesurée des requêtes API | 3,411 s | 10,548 s |
+
+Les durées API excluent les pauses entre appels, la préparation, pytest
+et le temps de relecture. L’écart de réussite représente une réparation
+sur trois scénarios d’un même projet. Le cas 22 interrompu reste dans le
+dénominateur. Le protocole n’a pas mesuré de durée de réparation manuelle
+sur ces cas.
+
+| Essai | Journal JSON dans sa copie de travail |
+| --- | --- |
+| v8 · 20 | `analyse_ia/tentatives/20261206T231206190862Z_20_v8_a2b2be3e.json` |
+| v8 · 21 | `analyse_ia/tentatives/20261206T231308056161Z_21_v8_7e77bd9c.json` |
+| v8 · 22 | `analyse_ia/tentatives/20261206T231409906953Z_22_v8_e85ae02e.json` |
+| Multi-v6 · 20 | `multi_agents/executions/20261206T231526017361Z_20_d70337c6.json` |
+| Multi-v6 · 21 | `multi_agents/executions/20261206T231707598053Z_21_091e6938.json` |
+| Multi-v6 · 22 | `multi_agents/executions/20261206T231841102633Z_22_7fe34f83.json` |
