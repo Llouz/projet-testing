@@ -25,6 +25,18 @@ def copier_initial(cas, dossier, racine=RACINE):
             "confirmer_reception(id=commande.id, db=db, pharmacie_id=1)",
         ), encoding="utf-8")
 
+    if cas == "21":
+        test = dossier / TEST
+        texte = test.read_text(encoding="utf-8")
+        appel = "\n    confirmer_reception(commande.id, db, pharmacie_id=1)\n"
+        if texte.count(appel) != 1:
+            raise ValueError("Le test initial de réception ne correspond pas au cas 21.")
+        test.write_text(texte.replace(
+            appel,
+            "\n    resultat = confirmer_reception(commande.id, db, pharmacie_id=1)\n"
+            '    assert resultat == {"message": "Commande reçue et stock mis à jour"}\n',
+        ), encoding="utf-8")
+
 
 def preparer(cas, dossier, racine=RACINE):
     copier_initial(cas, dossier, racine)

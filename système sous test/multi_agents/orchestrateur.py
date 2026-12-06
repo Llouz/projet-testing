@@ -182,7 +182,7 @@ def executer(cas, modele, cle, faits, appel=appeler_groq, attendre=time.sleep, s
 
 def main():
     parser = argparse.ArgumentParser(description='Prototype de trois rôles pour analyser un test en échec.')
-    parser.add_argument('cas', help='Numéro de scénario (01 à 19)')
+    parser.add_argument('cas', help='Numéro de scénario (01 à 22)')
     parser.add_argument('--modele', default='openai/gpt-oss-20b')
     parser.add_argument('--preparer', action='store_true', help='Vérifier la préparation sans appeler Groq')
     parser.add_argument('--structure', action='store_true', help='Produire des remplacements structurés (multi-v5)')
