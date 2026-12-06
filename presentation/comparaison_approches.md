@@ -72,3 +72,9 @@ Pour une évaluation plus solide, il faudrait figer les versions, préparer dava
 - `système sous test/analyse_ia/bilan_tentatives.py` : calcul des indicateurs des appels à un modèle.
 
 Les journaux multi-agents détaillés sont locaux et ignorés par Git ; le fichier de résultats résumé est conservé dans le dépôt. Ne pas inclure de clé API dans les documents ou captures.
+
+## Nouvelle campagne v6 et multi-v4
+
+Les chiffres ci-dessus restent ceux de v5 et multi-v3. Le [protocole
+d’évaluation](protocole_evaluation.md) définit la campagne à mener avec le
+format de patch commun et le vérificateur pytest.
