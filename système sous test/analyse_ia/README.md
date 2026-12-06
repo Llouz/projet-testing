@@ -52,3 +52,23 @@ venv/bin/python analyse_ia/bilan_tentatives.py --prompt v5 --cas 11 12 13
 ```
 
 Le bilan lit uniquement `tentatives/` ; il ne reconstitue pas les anciens résultats dans `resultats/`. Il compte les erreurs HTTP parmi les appels, puis compare la première réponse JSON reçue par combinaison de scénario, fournisseur, modèle et version de prompt à la référence. Les retours sur une réponse précédente sont exclus de cette comparaison, mais restent inclus dans les nombres d'appels et durées. La durée moyenne porte sur les appels API mesurés, sans temps de préparation, d'attente entre essais ni revue humaine. La conformité de la décision ne prouve ni la qualité de la correction ni celle de la preuve ; les scénarios ambigus utilisent une variante de prompt.
+
+## Vérifier une proposition au format patch
+
+Le prompt v6 demande un diff unifié dans `correction_test`. Les journaux
+v1 à v5 gardent leur format historique et leurs résultats.
+
+```bash
+python analyse_ia/analyser.py 01 --fournisseur groq --prompt v6
+python analyse_ia/verifier_patch.py 01 /chemin/correction.diff
+python -m pytest -q
+```
+
+Extraire la chaîne JSON `correction_test` telle quelle dans le fichier diff.
+Relire le code du patch avant le rejeu : pytest exécute le contenu du fichier
+de test avec les droits du processus local. Le rejeu se fait hors ligne, dans une copie temporaire. Le patch doit
+cibler uniquement le fichier de test.
+Il restitue les sorties pytest avant et après le patch, ainsi que sa durée.
+Une suite verte reçoit le statut `revue_metier_requise`. La revue compare
+les cas et assertions aux règles métier de référence avant de compter la
+réparation comme correcte. Le scénario 02 sert à vérifier cette distinction.
