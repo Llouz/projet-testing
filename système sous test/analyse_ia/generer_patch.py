@@ -12,9 +12,10 @@ else:
 
 CONSIGNE = (
     f'Pour repair_test, correction_test est un tableau non vide d’objets '
-    f'avec exactement trois champs texte : fichier (toujours "{TEST}"), '
-    'ancien (extrait exact et unique dans le test), nouveau (son remplacement). '
-    'Inclure le contexte nécessaire pour rendre chaque extrait unique. '
+    f'avec quatre champs : fichier (toujours "{TEST}"), '
+    'ancien (extrait exact du test), nouveau (son remplacement), occurrences (entier positif). '
+    'Toutes les occurrences exactes sont remplacées si leur nombre correspond à occurrences. '
+    'Si une seule occurrence doit changer, inclure assez de contexte pour la rendre unique et indiquer 1. '
     'Tous les extraits proviennent du test original et ne se chevauchent pas. '
     'Pour report_bug ou needs_review, correction_test vaut null.'
 )
@@ -23,7 +24,8 @@ CONSIGNE = (
 def modifications_valides(modifications):
     return isinstance(modifications, list) and bool(modifications) and all(
         isinstance(edit, dict)
-        and edit.keys() == {"fichier", "ancien", "nouveau"}
+        and edit.keys() - {"occurrences"} == {"fichier", "ancien", "nouveau"}
+        and type(edit.get("occurrences", 1)) is int and edit.get("occurrences", 1) > 0
         and edit["fichier"] == TEST
         and isinstance(edit["ancien"], str) and bool(edit["ancien"].strip())
         and isinstance(edit["nouveau"], str) and edit["ancien"] != edit["nouveau"]
@@ -37,10 +39,17 @@ def generer_diff(original, modifications):
     plages = []
     for edit in modifications:
         ancien = edit["ancien"]
+        positions = []
         position = original.find(ancien)
-        if position < 0 or original.find(ancien, position + 1) >= 0:
-            raise ValueError("Un extrait doit apparaître exactement une fois dans le test original.")
-        plages.append((position, position + len(ancien), edit["nouveau"]))
+        while position >= 0:
+            positions.append(position)
+            position = original.find(ancien, position + 1)
+        attendu = edit.get("occurrences", 1)
+        if len(positions) != attendu:
+            raise ValueError(
+                f"Nombre d’occurrences inattendu : {len(positions)} trouvé(s), {attendu} attendu(s)."
+            )
+        plages.extend((position, position + len(ancien), edit["nouveau"]) for position in positions)
     plages.sort()
     fragments = []
     curseur = 0
