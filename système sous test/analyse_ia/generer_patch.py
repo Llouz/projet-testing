@@ -21,14 +21,31 @@ CONSIGNE = (
 )
 
 
-def modifications_valides(modifications):
+CONSIGNE_LIGNES = (
+    f'Pour repair_test, correction_test est un tableau non vide d’objets avec '
+    f'les champs fichier (toujours "{TEST}"), ligne (numéro entier à partir de 1), '
+    'ancien (ligne originale complète sans son numéro ni son saut de ligne), '
+    'nouveau (ligne de remplacement complète). Conserve l’indentation. '
+    'Pour modifier plusieurs lignes, fournis un objet par ligne. '
+    'Vérifie les tests en échec et la règle métier avant de choisir les lignes. '
+    'Pour report_bug ou needs_review, correction_test vaut null.'
+)
+
+
+def modifications_valides(modifications, lignes=False):
     return isinstance(modifications, list) and bool(modifications) and all(
         isinstance(edit, dict)
-        and edit.keys() - {"occurrences"} == {"fichier", "ancien", "nouveau"}
-        and type(edit.get("occurrences", 1)) is int and edit.get("occurrences", 1) > 0
+        and edit.keys() - {"occurrences", "ligne"} == {"fichier", "ancien", "nouveau"}
+        and (
+            type(edit.get("ligne")) is int and edit["ligne"] > 0 and "occurrences" not in edit
+            if lignes or "ligne" in edit else
+            type(edit.get("occurrences", 1)) is int and edit.get("occurrences", 1) > 0
+        )
         and edit["fichier"] == TEST
         and isinstance(edit["ancien"], str) and bool(edit["ancien"].strip())
         and isinstance(edit["nouveau"], str) and edit["ancien"] != edit["nouveau"]
+        and ("ligne" not in edit or all("\n" not in edit[k] and "\r" not in edit[k]
+                                       for k in ("ancien", "nouveau")))
         for edit in modifications
     )
 
@@ -36,9 +53,20 @@ def modifications_valides(modifications):
 def generer_diff(original, modifications):
     if not modifications_valides(modifications):
         raise ValueError("Modifications structurées invalides.")
+    lignes_originales = original.splitlines(keepends=True)
+    positions_lignes = [0]
+    for ligne in lignes_originales:
+        positions_lignes.append(positions_lignes[-1] + len(ligne))
     plages = []
     for edit in modifications:
         ancien = edit["ancien"]
+        if "ligne" in edit:
+            index = edit["ligne"] - 1
+            if index >= len(lignes_originales) or lignes_originales[index].rstrip("\r\n") != ancien:
+                raise ValueError(f"Le texte original ne correspond pas à la ligne {index + 1}.")
+            debut = positions_lignes[index]
+            plages.append((debut, debut + len(ancien), edit["nouveau"]))
+            continue
         positions = []
         position = original.find(ancien)
         while position >= 0:

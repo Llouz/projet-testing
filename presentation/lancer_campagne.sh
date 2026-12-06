@@ -80,13 +80,13 @@ for essai in "${cas_a_lancer[@]}"; do
     if [[ "$approche" == main ]]; then
         depot=$principal
         version=v6
-        if [[ $reparations == true ]]; then version=v7; fi
+        if [[ $reparations == true ]]; then version=v8; fi
         commande=(analyse_ia/analyser.py "$cas" --fournisseur groq
                   --modele openai/gpt-oss-20b --prompt "$version")
     else
         depot=$multi
         commande=(multi_agents/orchestrateur.py "$cas" --modele openai/gpt-oss-20b)
-        if [[ $reparations == true ]]; then commande+=(--structure); fi
+        if [[ $reparations == true ]]; then commande+=(--lignes); fi
     fi
     if ! (cd "$depot" && "$python_s3" -B "${commande[@]}") \
         >"$journaux/$approche-$cas.log" 2>&1; then
