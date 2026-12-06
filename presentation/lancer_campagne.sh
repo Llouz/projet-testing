@@ -2,8 +2,8 @@
 set +x
 set -euo pipefail
 
-if [[ $# -ne 3 ]]; then
-    printf 'Usage : bash %s DEPOT_MAIN DEPOT_MULTI PYTHON\n' "$0" >&2
+if [[ $# -ne 3 && $# -ne 4 ]]; then
+    printf 'Usage : bash %s DEPOT_MAIN DEPOT_MULTI PYTHON [JOURNAUX_A_REPRENDRE]\n' "$0" >&2
     exit 2
 fi
 
@@ -16,6 +16,27 @@ if [[ ! -f "$principal/analyse_ia/analyser.py" ||
       ! -x "$python_s3" ]]; then
     printf 'Vérifie les deux chemins de dépôt et celui du Python du projet.\n' >&2
     exit 2
+fi
+
+cas_a_lancer=()
+for approche in main multi; do
+    for cas in 14 15 16 17 18 19; do
+        if [[ $# -eq 4 ]]; then
+            journal="$4/$approche-$cas.log"
+            if [[ ! -f "$journal" ]] || ! grep -Eq '^(Tentative [0-9]+ enregistrée|Journal :)' "$journal"; then
+                printf 'Campagne initiale incomplète : %s\n' "$journal" >&2
+                exit 2
+            fi
+            if ! grep -Eq '^Erreur API : .*Rate limit reached|^\{"type": "http", "code": 429,' "$journal"; then
+                continue
+            fi
+        fi
+        cas_a_lancer+=("$approche:$cas")
+    done
+done
+if [[ ${#cas_a_lancer[@]} -eq 0 ]]; then
+    printf 'Aucun cas bloqué par le quota dans ces journaux.\n'
+    exit 0
 fi
 
 # Un statut HTTP prouve que le serveur est joignable avant toute authentification.
@@ -38,23 +59,30 @@ export GROQ_API_KEY
 journaux=$(mktemp -d "${TMPDIR:-/tmp}/s3-campagne.XXXXXXXX")
 printf 'Journaux de la campagne : %s\n' "$journaux"
 echecs=0
+if [[ $# -eq 4 ]]; then
+    cp -- "$4"/{main,multi}-{14,15,16,17,18,19}.log "$journaux/"
+fi
 
-for cas in 14 15 16 17 18 19; do
-    printf 'Cas %s, un appel\n' "$cas"
-    if ! (cd "$principal" && "$python_s3" -B analyse_ia/analyser.py "$cas" \
-        --fournisseur groq --modele openai/gpt-oss-20b --prompt v6) \
-        >"$journaux/main-$cas.log" 2>&1; then
-        echecs=$((echecs + 1))
-        printf 'Incident sur main, cas %s. Voir le journal.\n' "$cas"
+for essai in "${cas_a_lancer[@]}"; do
+    approche=${essai%:*}
+    cas=${essai#*:}
+    if [[ $# -eq 4 ]]; then
+        printf 'Cas %s, %s : pause de 60 s pour le quota Groq.\n' "$cas" "$approche"
+        sleep 60
     fi
-done
-
-for cas in 14 15 16 17 18 19; do
-    printf 'Cas %s, multi-agents\n' "$cas"
-    if ! (cd "$multi" && "$python_s3" -B multi_agents/orchestrateur.py "$cas" \
-        --modele openai/gpt-oss-20b) >"$journaux/multi-$cas.log" 2>&1; then
+    printf 'Cas %s, %s\n' "$cas" "$approche"
+    if [[ "$approche" == main ]]; then
+        depot=$principal
+        commande=(analyse_ia/analyser.py "$cas" --fournisseur groq
+                  --modele openai/gpt-oss-20b --prompt v6)
+    else
+        depot=$multi
+        commande=(multi_agents/orchestrateur.py "$cas" --modele openai/gpt-oss-20b)
+    fi
+    if ! (cd "$depot" && "$python_s3" -B "${commande[@]}") \
+        >"$journaux/$approche-$cas.log" 2>&1; then
         echecs=$((echecs + 1))
-        printf 'Incident sur multi-agents, cas %s. Voir le journal.\n' "$cas"
+        printf 'Incident sur %s, cas %s. Voir le journal.\n' "$approche" "$cas"
     fi
 done
 
