@@ -48,7 +48,7 @@ def test_cible_les_deux_appels_identiques_par_numero(tmp_path):
     preparer("14", tmp_path)
     original = (tmp_path / TEST).read_text(encoding="utf-8")
     modifications = [
-        {**edit(texte, texte.replace("id=commande.id", "commande_id=commande.id")),
+        {**edit(texte.lstrip(), texte.lstrip().replace("id=commande.id", "commande_id=commande.id")),
          "ligne": numero}
         for numero, texte in enumerate(original.splitlines(), 1)
         if "confirmer_reception(id=commande.id" in texte
@@ -60,3 +60,7 @@ def test_cible_les_deux_appels_identiques_par_numero(tmp_path):
 def test_rejette_une_ligne_dont_le_texte_differe():
     with pytest.raises(ValueError, match="ligne 2"):
         generer_diff("abc\ndef\n", [{**edit("abc", "x"), "ligne": 2}])
+
+def test_indentation_d_origine_prime_sur_celle_de_la_proposition():
+    diff = generer_diff("        appel()\n", [{**edit("    appel()", "    nouvel_appel()"), "ligne": 1}])
+    assert "+        nouvel_appel()\n" in diff
