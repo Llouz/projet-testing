@@ -44,7 +44,7 @@ def resumer(donnees):
 
 def main():
     parser = argparse.ArgumentParser(description='Résumer les tentatives enregistrées dans le projet.')
-    parser.add_argument('--prompt', choices=['v1', 'v2', 'v3', 'v4', 'v5', 'v6'])
+    parser.add_argument('--prompt', choices=['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7'])
     parser.add_argument('--cas', nargs='+', choices=list(REFERENCES))
     parser.add_argument('--modele')
     args = parser.parse_args()

@@ -3,7 +3,7 @@ set +x
 set -euo pipefail
 
 if [[ $# -ne 3 && $# -ne 4 ]]; then
-    printf 'Usage : bash %s DEPOT_MAIN DEPOT_MULTI PYTHON [JOURNAUX_A_REPRENDRE]\n' "$0" >&2
+    printf 'Usage : bash %s DEPOT_MAIN DEPOT_MULTI PYTHON [JOURNAUX_A_REPRENDRE|--reparations]\n' "$0" >&2
     exit 2
 fi
 
@@ -18,10 +18,16 @@ if [[ ! -f "$principal/analyse_ia/analyser.py" ||
     exit 2
 fi
 
+reparations=false
+cas_a_tester=(14 15 16 17 18 19)
+if [[ ${4:-} == --reparations ]]; then
+    reparations=true
+    cas_a_tester=(14 15)
+fi
 cas_a_lancer=()
 for approche in main multi; do
-    for cas in 14 15 16 17 18 19; do
-        if [[ $# -eq 4 ]]; then
+    for cas in "${cas_a_tester[@]}"; do
+        if [[ $# -eq 4 && $reparations == false ]]; then
             journal="$4/$approche-$cas.log"
             if [[ ! -f "$journal" ]] || ! grep -Eq '^(Tentative [0-9]+ enregistrée|Journal :)' "$journal"; then
                 printf 'Campagne initiale incomplète : %s\n' "$journal" >&2
@@ -59,7 +65,7 @@ export GROQ_API_KEY
 journaux=$(mktemp -d "${TMPDIR:-/tmp}/s3-campagne.XXXXXXXX")
 printf 'Journaux de la campagne : %s\n' "$journaux"
 echecs=0
-if [[ $# -eq 4 ]]; then
+if [[ $# -eq 4 && $reparations == false ]]; then
     cp -- "$4"/{main,multi}-{14,15,16,17,18,19}.log "$journaux/"
 fi
 
@@ -73,11 +79,14 @@ for essai in "${cas_a_lancer[@]}"; do
     printf 'Cas %s, %s\n' "$cas" "$approche"
     if [[ "$approche" == main ]]; then
         depot=$principal
+        version=v6
+        if [[ $reparations == true ]]; then version=v7; fi
         commande=(analyse_ia/analyser.py "$cas" --fournisseur groq
-                  --modele openai/gpt-oss-20b --prompt v6)
+                  --modele openai/gpt-oss-20b --prompt "$version")
     else
         depot=$multi
         commande=(multi_agents/orchestrateur.py "$cas" --modele openai/gpt-oss-20b)
+        if [[ $reparations == true ]]; then commande+=(--structure); fi
     fi
     if ! (cd "$depot" && "$python_s3" -B "${commande[@]}") \
         >"$journaux/$approche-$cas.log" 2>&1; then
