@@ -3,7 +3,7 @@ set +x
 set -euo pipefail
 
 if [[ $# -ne 3 && $# -ne 4 ]]; then
-    printf 'Usage : bash %s DEPOT_MAIN DEPOT_MULTI PYTHON [JOURNAUX_A_REPRENDRE|--reparations|--evaluation-independante|--demo-10-cas]\n' "$0" >&2
+    printf 'Usage : bash %s DEPOT_MAIN DEPOT_MULTI PYTHON [JOURNAUX_A_REPRENDRE|--reparations|--evaluation-independante|--demo-10-cas|--demo-agent-unique|--demo-multi-agents]\n' "$0" >&2
     exit 2
 fi
 
@@ -19,6 +19,7 @@ if [[ ! -f "$principal/analyse_ia/analyser.py" ||
 fi
 
 reparations=false
+approches=(main multi)
 cas_a_tester=(14 15 16 17 18 19)
 if [[ ${4:-} == --reparations ]]; then
     reparations=true
@@ -26,12 +27,16 @@ if [[ ${4:-} == --reparations ]]; then
 elif [[ ${4:-} == --evaluation-independante ]]; then
     reparations=true
     cas_a_tester=(20 21 22)
-elif [[ ${4:-} == --demo-10-cas ]]; then
+elif [[ ${4:-} == --demo-10-cas || ${4:-} == --demo-agent-unique || ${4:-} == --demo-multi-agents ]]; then
     reparations=true
     cas_a_tester=({13..22})
+    case "${4:-}" in
+        --demo-agent-unique) approches=(main) ;;
+        --demo-multi-agents) approches=(multi) ;;
+    esac
 fi
 cas_a_lancer=()
-for approche in main multi; do
+for approche in "${approches[@]}"; do
     for cas in "${cas_a_tester[@]}"; do
         if [[ $# -eq 4 && $reparations == false ]]; then
             journal="$4/$approche-$cas.log"
