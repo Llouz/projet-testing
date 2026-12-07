@@ -18,7 +18,13 @@ La suite utilise pytest et une base SQLite temporaire en mémoire. Elle appelle 
 
 Un script prépare une version modifiée, exécute les tests, collecte le message d'échec, produit un diff avec Python et transmet ces informations, le test, le code pertinent et les règles disponibles à un modèle via l'API Groq. Le modèle utilisé dans les essais décrits est `openai/gpt-oss-20b`. Les réponses sont demandées en JSON avec une décision : `repair_test`, `report_bug` ou `needs_review`.
 
-Les corrections générées ne sont pas appliquées automatiquement : elles sont examinées puis, pour certains cas, rejouées manuellement à l'aide de scripts dans un environnement temporaire. Les retours à l'IA sont également déclenchés manuellement. Le dépôt contient les versions et les réponses, mais le diff de l'expérience est actuellement produit par Python, et non automatiquement par Git.
+L’approche à un agent renvoie directement une décision et une proposition.
+L’approche multi-agents enchaîne analyse, décision et vérification. Le diff
+est produit localement à partir des remplacements structurés. Le générateur
+vérifie le fichier, le texte ciblé et la position. Il reprend l’indentation du
+fichier. Après relecture, le vérificateur applique le diff dans une copie
+temporaire et exécute pytest. La validation finale vérifie aussi que les
+assertions des autres cas restent présentes.
 
 ## 3. Cas et références
 
@@ -62,6 +68,17 @@ hors pauses, préparation, pytest et revue humaine. L’écart observé repose
 sur une réparation dans un petit ensemble de scénarios. Le détail, les
 critères et les journaux figurent dans le [protocole d’évaluation](protocole_evaluation.md).
 
+### Essai manuel guidé
+
+Le cas 20 a fait l’objet d’un essai guidé de 267,568 s. Pytest est passé
+au vert après la suppression accidentelle du cas « Distributeur non
+trouvé ». Le diff a révélé cette perte de couverture et la réparation a
+été rejetée avec cinq tests exécutés sur les six attendus. Un rejeu
+technique ultérieur a modifié uniquement le libellé du médicament
+inconnu et rétabli les six réussites. Ce rejeu mesure la validité de la
+correction. Le gain de temps de bout en bout reste à évaluer avec une
+mesure manuelle indépendante et une mesure assistée sur le même périmètre.
+
 ## 5. Limites et discussion
 
 - Plusieurs scénarios sont synthétiques et proches les uns des autres ; les résultats ne mesurent pas la performance sur des évolutions réelles et variées.
@@ -73,11 +90,13 @@ critères et les journaux figurent dans le [protocole d’évaluation](protocole
 
 ## 6. Reproductibilité et travail restant
 
-Les étapes d'installation et de lancement figurent dans `analyse_ia/README.md`. Une installation des dépendances et les tests ont été vérifiés sur un environnement Python neuf sous Linux ; l'application complète et l'appel à l'API n'ont pas été vérifiés dans cet environnement neuf. Le dépôt Git et les modifications présentes doivent être vérifiés avant partage ; le code contient des configurations sensibles potentielles qui ne doivent pas être publiées sans revue.
+Les étapes d'installation et de lancement figurent dans `analyse_ia/README.md`. Une installation des dépendances et les tests ont été vérifiés sur un environnement Python neuf sous Linux. Les appels Groq de la campagne ont été effectués dans l’environnement du projet. Le dépôt Git et les modifications présentes doivent être vérifiés avant partage ; le code contient des configurations sensibles potentielles qui ne doivent pas être publiées sans revue.
 
 Pour poursuivre : ajouter davantage de cas indépendants et de changements réels, mesurer le temps de traitement complet et le temps humain sur les mêmes cas, comparer à une référence manuelle, puis étudier une application contrôlée et automatisée des corrections après validation.
 
-## 7. Illustrations des résultats
+## 7. Démonstration et illustrations
+
+Le [guide de démonstration](guide_demo.md) lance un rejeu hors ligne des cas 21 et 22 à partir des réponses enregistrées.
 
 Les images ci-dessous sont des **reconstitutions visuelles de sorties et de données réellement enregistrées** ; elles ne sont pas des captures directes de l'écran du terminal. Elles ne contiennent pas de clé API.
 
@@ -97,14 +116,24 @@ Les images ci-dessous sont des **reconstitutions visuelles de sorties et de donn
 
 ![Réponse enregistrée pour le scénario 13](captures/04_reponse_ia.png)
 
-## 8. Références
+## 8. Conclusion
+
+La génération structurée et le contrôle du texte ciblé permettent de rejouer
+des propositions sans modifier l’application. La campagne a validé trois
+réparations sur six essais. Le cas manuel guidé montre pourquoi il faut
+relire le diff même lorsque pytest passe au vert : la suppression d’un
+cas paramétré a réduit le nombre de tests exécutés. L’échantillon ne permet
+pas de généraliser l’écart entre les deux approches ni de chiffrer un gain
+de temps de bout en bout.
+
+## 9. Références
 
 1. Enseignante du cours, *Projets de test logiciel assistés par l'IA — Catalogue de sujets, 3ᵉ année Génie Informatique*, document pédagogique fourni. Les consignes indiquent les livrables minimaux et la grille d'évaluation proposée.
 2. pytest, [Get Started](https://docs.pytest.org/en/stable/getting-started.html), documentation officielle sur la création et l'exécution de tests.
 3. FastAPI, [Documentation](https://fastapi.tiangolo.com/), documentation du framework utilisé pour le backend.
 4. SQLAlchemy, [SQLite — In-memory database](https://docs.sqlalchemy.org/en/20/dialects/sqlite.html), documentation sur la base de données temporaire utilisée dans les tests.
 5. Groq, [Text Generation](https://console.groq.com/docs/text-chat), documentation de l'API de génération de texte.
-6. Groq, [Structured Outputs](https://console.groq.com/docs/structured-outputs), documentation sur les réponses JSON. Le projet utilise le mode JSON objet et effectue ses propres contrôles ; il n'utilise pas la garantie de schéma strict.
+6. Groq, [Structured Outputs](https://console.groq.com/docs/structured-outputs), documentation sur les réponses JSON. Les réponses font l’objet de contrôles locaux de structure avant le rejeu.
 7. Git, [Documentation](https://git-scm.com/doc), documentation de l'outil de gestion de versions. Le diff transmis dans cette expérimentation est actuellement construit avec Python.
 8. Binôme, journaux et scénarios du projet : dossiers `analyse_ia/` et `scenarios/`, comprenant les prompts, les réponses et les références d'évaluation.
 

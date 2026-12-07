@@ -1,0 +1,21 @@
+{
+  "scenario": "21",
+  "modele": "openai/gpt-oss-20b",
+  "journal_source": "20261206T231308056161Z_21_v8_7e77bd9c.json",
+  "structure_valide": true,
+  "reponse": {
+    "decision": "repair_test",
+    "explication": "Le test s’appuie sur l’ancienne interface qui retournait un message. L’évolution d’interface approuvée stipule que la réception réussie renvoie désormais reception_confirmee : True. Il faut donc mettre à jour le test pour refléter ce changement.",
+    "regle_necessaire": "une réception réussie renvoie désormais reception_confirmee avec la valeur booléenne true à la place du message",
+    "preuve_regle": "une réception réussie renvoie désormais reception_confirmee avec la valeur booléenne true à la place du message",
+    "statut_regle": "fournie",
+    "correction_test": [
+      {
+        "fichier": "tests/test_commandes_pharmacie.py",
+        "ligne": 61,
+        "ancien": "assert resultat == {\"message\": \"Commande reçue et stock mis à jour\"}",
+        "nouveau": "assert resultat == {\"reception_confirmee\": True}"
+      }
+    ]
+  }
+}

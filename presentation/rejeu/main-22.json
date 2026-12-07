@@ -1,0 +1,21 @@
+{
+  "scenario": "22",
+  "modele": "openai/gpt-oss-20b",
+  "journal_source": "20261206T231409906953Z_22_v8_e85ae02e.json",
+  "structure_valide": true,
+  "reponse": {
+    "decision": "repair_test",
+    "explication": "Le comportement a évolué conformément à l’interface approuvée : une commande nouvellement créée reçoit le statut initial \"en_attente_validation\" au lieu de \"en_attente\". Le test actuel s’attend encore à l’ancien statut, d’où son échec. La réparation consiste à mettre à jour l’assertion du test pour refléter le nouveau statut.",
+    "regle_necessaire": "une commande nouvellement créée reçoit le statut initial en_attente_validation à la place de en_attente",
+    "preuve_regle": "une commande nouvellement créée reçoit le statut initial en_attente_validation à la place de en_attente",
+    "statut_regle": "fournie",
+    "correction_test": [
+      {
+        "fichier": "tests/test_commandes_pharmacie.py",
+        "ligne": 39,
+        "ancien": "(commande.pharmacie_id, commande.medicament_id, commande.quantite, commande.statut) == (1, 1, 3, 'en_attente')",
+        "nouveau": "(commande.pharmacie_id, commande.medicament_id, commande.quantite, commande.statut) == (1, 1, 3, 'en_attente_validation')"
+      }
+    ]
+  }
+}

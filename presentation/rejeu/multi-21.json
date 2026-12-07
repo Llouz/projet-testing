@@ -1,0 +1,32 @@
+{
+  "scenario": "21",
+  "modele": "openai/gpt-oss-20b",
+  "journal_source": "20261206T231707598053Z_21_091e6938.json",
+  "decision_finale": {
+    "decision_proposee": "repair_test",
+    "avis_verificateur": "accept",
+    "decision_effective": "repair_test",
+    "validation_humaine_requise": true
+  },
+  "agents": [
+    {
+      "role": "decision",
+      "reponse": {
+        "decision": "repair_test",
+        "explication": "Le test attend un dictionnaire contenant la clé « message » alors que la fonction a été mise à jour conformément à l’évolution d’interface approuvée pour renvoyer la clé « reception_confirmee » avec la valeur booléenne true. La règle métier n’est pas violée, seule l’interface a changé.",
+        "preuve_decision": "Évolution d’interface approuvée : une réception réussie renvoie désormais reception_confirmee avec la valeur booléenne true à la place du message. Le statut de la commande et la mise à jour du stock restent identiques.",
+        "correction_test": [
+          {
+            "fichier": "tests/test_commandes_pharmacie.py",
+            "ligne": 61,
+            "ancien": "assert resultat == {\"message\": \"Commande reçue et stock mis à jour\"}",
+            "nouveau": "assert resultat == {\"reception_confirmee\": True}"
+          }
+        ],
+        "risques": [
+          "Si d’autres tests s’appuient sur l’ancien format de réponse, ils devront être corrigés également."
+        ]
+      }
+    }
+  ]
+}
