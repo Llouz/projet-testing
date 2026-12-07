@@ -4,7 +4,7 @@ Ce dossier prépare des modifications de code dans une copie temporaire, lance p
 
 ## Préparer l'environnement
 
-Depuis la racine du projet sous Linux, créer un environnement virtuel et y installer les dépendances du backend et de test. Le fichier `backend/requirements.txt` est actuellement encodé en UTF-16 : la conversion ci-dessous en crée une copie temporaire en UTF-8, sans modifier l'original.
+Depuis le dossier `système sous test` sous Linux, créer un environnement virtuel et y installer les dépendances du backend et de test. Le fichier `backend/requirements.txt` est actuellement encodé en UTF-16 : la conversion ci-dessous en crée une copie temporaire en UTF-8, sans modifier l'original.
 
 ```bash
 python3 -m venv .venv-tests
@@ -26,7 +26,7 @@ read -rs -p 'Clé Groq : ' GROQ_API_KEY; export GROQ_API_KEY; echo
 .venv-tests/bin/python analyse_ia/analyser.py 04 --fournisseur groq --prompt v2
 ```
 
-Les numéros disponibles vont de 01 à 13. Pour les cas ambigus 07, 10 et 13, le prompt v2 retire l'hypothèse que l'évolution est acceptée ; il s'agit d'une variante du prompt. Par défaut, Groq utilise `openai/gpt-oss-20b` ; le modèle peut être modifié avec `--modele`. Pour préparer un prompt sans envoi réseau, ajouter `--preparer`. Pour reproduire la seconde demande du cas 05, ajouter `--deuxieme-tentative` à la commande du cas 05.
+Les numéros disponibles vont de 01 à 22. Pour les cas ambigus 07, 10 et 13, le prompt v2 retire l'hypothèse que l'évolution est acceptée ; il s'agit d'une variante du prompt. Par défaut, Groq utilise `openai/gpt-oss-20b` ; le modèle peut être modifié avec `--modele`. Pour préparer un prompt sans envoi réseau, ajouter `--preparer`. Pour reproduire la seconde demande du cas 05, ajouter `--deuxieme-tentative` à la commande du cas 05.
 
 Les anciennes réponses réussies se trouvent dans `resultats/`. Les nouveaux appels à l'API, réussis ou non, sont enregistrés dans `tentatives/` avec date UTC, numéro de tentative, prompt, modèle, durée de la requête, réponse ou erreur, et indicateurs de validité JSON et de structure. La durée ne comprend pas la préparation des tests ni la revue humaine. Le numéro est compté par scénario, fournisseur, modèle et version du prompt ; il est indicatif si plusieurs appels sont lancés simultanément. Une tentative de correction complémentaire reste repérée par `deuxieme_tentative`. Le mode --preparer et les erreurs avant l'appel (par exemple clé absente) ne sont pas enregistrés comme appels API. L'historique antérieur n'est pas reconstitué. Ne jamais enregistrer de clé dans ces fichiers ; vérifier les données et les droits avant de transmettre du code à un fournisseur. Une autre exécution peut produire un résultat différent.
 
